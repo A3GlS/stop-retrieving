@@ -259,6 +259,29 @@ python -m stopret report
 
 The client sends a browser-like User-Agent (some APIs sit behind Cloudflare, which rejects Python's default), retries 429/5xx answers, **stops immediately** on a 401/403 with `STOP: API Key invalid or blocked by Cloudflare (1010)`, never records a failed request as answered, and caches every answer so a rerun resumes where it stopped. Other OpenAI-compatible servers work with `--backend openai-compatible --host URL --api-key-env NAME`.
 
+### Environment variables and run settings
+
+The BM25 study and the offline example need no application environment
+variables. The optional judge reads the following settings.
+
+| Environment variable | Applies to | Default when unset |
+|---|---|---|
+| `GROQ_API_KEY` | Groq credentials | No key. Set this for `--backend groq`. |
+| `CEREBRAS_API_KEY` | Cerebras credentials | No key. Set this for `--backend cerebras`. |
+| `MISTRAL_API_KEY` | Mistral credentials | No key. Set this for `--backend mistral`. |
+| `OPENROUTER_API_KEY` | OpenRouter credentials | No key. Set this for `--backend openrouter`. |
+| `GEMINI_API_KEY` | Gemini credentials, checked first | Uses `GOOGLE_API_KEY` if this is unset or empty. |
+| `GOOGLE_API_KEY` | Gemini fallback credentials | No key. Gemini requires one of these two variables. |
+| Name passed to `--api-key-env` | Credentials for `openai-compatible`, or an override for a hosted OpenAI-compatible preset | No variable name for a custom host. Presets use their key variable above. |
+| `STOPRET_USER_AGENT` | User-Agent for judge HTTP requests | Built-in browser-style value. `--user-agent` takes precedence. |
+
+Run settings use CLI flags. A real `judge` run requires `--backend` and
+`--model`. With `--backend openai-compatible`, also pass `--host` and
+`--api-key-env`. Local Ollama defaults to `http://localhost:11434` and needs
+no key. `judge` defaults to 100 questions, and `run` and `judge` default to
+`data/raw` for input and `results` for output. See `python -m stopret judge --help`
+for rate limits and output-token options.
+
 ## Repository layout
 
 ```
