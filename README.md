@@ -223,6 +223,28 @@ python -m pytest               # 127 tests (5 need the `requests` library and ar
 python -m stopret report       # redraw figures and tables from results/metrics.json
 ```
 
+### Try a tiny corpus offline
+
+From the repository root, after installing the Python dependencies, run:
+
+```bash
+python -m examples.tiny_corpus
+```
+
+The [example](examples/tiny_corpus.py) uses eight fictional passages, including distractors,
+and retrieves two new passages per hop with a three-hop budget. It uses the same BM25 retriever
+and policy helpers as the study. No dataset download, model, or API key is needed.
+
+| Question | Fixed (2 hops) | Coverage (threshold 0.7) | Oracle stops at | First sufficient hop |
+|:---|---:|---:|---:|---:|
+| instrument | 2 | 1 | 1 | 1 |
+| emblem | 2 | 1 | 2 | 2 |
+| clock | 2 | 3 | 1 | never |
+
+The coverage policy stops one hop too early on `emblem`: it finds enough question terms before
+retrieving both supporting passages. For `clock`, it reaches the hop budget without finding the
+supporting passage. The oracle uses the gold labels; it stops at hop 1 when no hop is sufficient.
+
 ### Optional: LLM-judge baseline (free Groq tier)
 
 ```bash
