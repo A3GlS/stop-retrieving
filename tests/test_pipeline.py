@@ -19,6 +19,11 @@ def test_stop_hops_first_crossing_and_last_hop_fallback():
     assert stop_hops(scores, 0.5).tolist() == [2, 3]
 
 
+def test_stop_hops_rejects_missing_hops():
+    with pytest.raises(ValueError, match="at least one hop"):
+        stop_hops(np.empty((2, 0)), 0.5)
+
+
 def test_giveup_stops_early_on_hopeless_questions():
     now = np.array([[0.1, 0.1, 0.1], [0.1, 0.1, 0.1]])
     ever = np.array([[0.01, 0.01, 0.01], [0.9, 0.9, 0.9]])
