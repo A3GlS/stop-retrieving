@@ -28,9 +28,14 @@ def to_matrix(table: pd.DataFrame, column: str, max_hops: int) -> np.ndarray:
 
 
 def stop_hops(scores: np.ndarray, tau: float) -> np.ndarray:
-    """1-indexed hop at which each question stops."""
+    """1-indexed hop at which each question stops, using finite scores and tau."""
+    scores = np.asarray(scores)
     if scores.shape[1] == 0:
         raise ValueError("scores must contain at least one hop")
+    if not np.isfinite(scores).all():
+        raise ValueError("scores must contain only finite values")
+    if not np.isfinite(tau):
+        raise ValueError("tau must be finite")
     reached = scores >= tau
     reached[:, -1] = True
     return reached.argmax(axis=1) + 1
@@ -51,7 +56,11 @@ def oracle_stops(sufficient: np.ndarray) -> np.ndarray:
 
 def stop_hops_giveup(p_now: np.ndarray, p_ever: np.ndarray, tau: float, rho: float) -> np.ndarray:
     """Stop at the first hop where the evidence looks sufficient (p_now >= tau) or the question
-    looks hopeless (p_ever < rho); otherwise run to the last hop."""
+    looks hopeless (p_ever < rho); otherwise run to the last hop. Inputs must be finite."""
+    p_now, p_ever = np.asarray(p_now), np.asarray(p_ever)
+    for name, values in (("p_now", p_now), ("p_ever", p_ever), ("tau", tau), ("rho", rho)):
+        if not np.isfinite(values).all():
+            raise ValueError(f"{name} must contain only finite values")
     reached = (p_now >= tau) | (p_ever < rho)
     reached[:, -1] = True
     return reached.argmax(axis=1) + 1
