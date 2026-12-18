@@ -37,6 +37,8 @@ def stop_hops(scores: np.ndarray, tau: float) -> np.ndarray:
 
 
 def fixed_scores(n_questions: int, max_hops: int, hops: int) -> np.ndarray:
+    if not 1 <= hops <= max_hops:
+        raise ValueError(f"hops must be in 1..{max_hops}, got {hops}")
     scores = np.zeros((n_questions, max_hops))
     scores[:, hops - 1:] = 1.0
     return scores

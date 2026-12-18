@@ -10,7 +10,7 @@ from stopret.features import (
     build_table,
     normalize_title,
 )
-from stopret.policies import oracle_stops, stop_hops, stop_hops_giveup, to_matrix
+from stopret.policies import fixed_scores, oracle_stops, stop_hops, stop_hops_giveup, to_matrix
 from stopret.trajectory import IterativeRetriever, RetrievalConfig
 
 
@@ -22,6 +22,24 @@ def test_stop_hops_first_crossing_and_last_hop_fallback():
 def test_stop_hops_rejects_missing_hops():
     with pytest.raises(ValueError, match="at least one hop"):
         stop_hops(np.empty((2, 0)), 0.5)
+
+
+@pytest.mark.parametrize("hops", [-1, 0, 4])
+def test_fixed_scores_rejects_hops_outside_the_budget(hops):
+    with pytest.raises(ValueError, match=r"hops.*1\.\.3"):
+        fixed_scores(2, 3, hops)
+
+
+@pytest.mark.parametrize("hops", [1, 3])
+def test_fixed_scores_stops_at_either_endpoint(hops):
+    assert stop_hops(fixed_scores(2, 3, hops), 0.5).tolist() == [hops, hops]
+
+
+def test_stop_hops_includes_tau_and_falls_back_to_last_hop():
+    below_tau = np.nextafter(0.5, 0)
+    scores = np.array([[0.5, 0.1, 0.1], [below_tau, 0.6, 0.1],
+                       [below_tau, below_tau, below_tau]])
+    assert stop_hops(scores, 0.5).tolist() == [1, 2, 3]
 
 
 def test_giveup_stops_early_on_hopeless_questions():
