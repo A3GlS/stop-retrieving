@@ -29,6 +29,8 @@ def to_matrix(table: pd.DataFrame, column: str, max_hops: int) -> np.ndarray:
 
 def stop_hops(scores: np.ndarray, tau: float) -> np.ndarray:
     """1-indexed hop at which each question stops."""
+    if scores.shape[1] == 0:
+        raise ValueError("scores must contain at least one hop")
     reached = scores >= tau
     reached[:, -1] = True
     return reached.argmax(axis=1) + 1
