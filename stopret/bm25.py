@@ -41,6 +41,11 @@ class BM25:
                 vals.append(count)
         tf = sparse.csr_matrix((vals, (rows, cols)), shape=(self.n_docs, len(self.vocab)),
                                dtype=np.float64)
+        if not self.vocab:
+            self.avgdl = 0.0
+            self.idf = np.empty(0)
+            self._weights = tf
+            return
         self.avgdl = doc_len.mean()
 
         # idf, with rank_bm25's floor for terms that appear in more than half the docs

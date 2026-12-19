@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from rank_bm25 import BM25Okapi
 
 from stopret.bm25 import BM25, tokenize
@@ -30,3 +31,24 @@ def test_unknown_terms_are_ignored():
     bm25 = BM25([tokenize(d) for d in DOCS])
     assert np.all(bm25.scores(["zzzunknown"]) == 0)
     assert bm25.max_possible(["zzzunknown"]) == 0
+
+
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("docs", [[], [[], []]])
+def test_bm25_handles_corpora_without_tokens(docs):
+    bm25 = BM25(docs)
+    assert bm25.avgdl == 0
+    np.testing.assert_array_equal(bm25.scores(["cat"]), np.zeros(len(docs)))
+    assert bm25.max_possible(["cat"]) == 0
+
+
+def test_empty_document_keeps_negative_idf_floor_and_reference_scores():
+    docs = [["common"], [], ["common", "rare"], ["common", "rare"]]
+    bm25 = BM25(docs)
+    reference = BM25Okapi(docs)
+    assert bm25.idf_of("common") < 0
+    assert bm25.idf_of("common") == pytest.approx(reference.epsilon * reference.average_idf)
+    scores = bm25.scores(["common", "rare"])
+    np.testing.assert_allclose(scores, reference.get_scores(["common", "rare"]))
+    assert np.isfinite(scores).all()
+    assert scores[1] == 0
