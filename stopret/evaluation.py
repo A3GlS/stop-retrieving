@@ -17,7 +17,17 @@ from .policies import fixed_scores, stop_hops
 
 
 def outcome(sufficient: np.ndarray, stops: np.ndarray) -> tuple[float, float]:
-    """(average hops, full-support recall) of a policy that stops at `stops`."""
+    """(average hops, full-support recall) for one integer stop per question."""
+    if sufficient.ndim != 2:
+        raise ValueError("sufficient must have one row per question and one column per hop")
+    if stops.shape != (sufficient.shape[0],):
+        raise ValueError("stops must have one stop per question")
+    if not np.issubdtype(stops.dtype, np.integer):
+        raise ValueError("stops must contain integer hop numbers")
+    max_hops = sufficient.shape[1]
+    invalid = stops[(stops < 1) | (stops > max_hops)]
+    if invalid.size:
+        raise ValueError(f"stops contains {invalid[0]}, outside the range 1 to {max_hops}")
     rows = np.arange(len(stops))
     return float(stops.mean()), float(sufficient[rows, stops - 1].mean())
 
@@ -39,6 +49,8 @@ def fixed_points(sufficient: np.ndarray) -> list[tuple[float, float]]:
 def upper_hull(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
     """Upper convex hull, cut off after its highest point (spending more never has to hurt)."""
     pts = sorted({(float(x), float(y)) for x, y in points})  # also accepts JSON lists
+    if not pts:
+        raise ValueError("points must contain at least one (cost, recall) pair")
     hull: list[tuple[float, float]] = []
     for p in pts:
         while len(hull) >= 2:
@@ -75,6 +87,8 @@ def paired_bootstrap_vs_fixed(stop_fn, sufficient: np.ndarray, n_boot: int = 100
     """How much better is a policy's recall than the fixed-hop baseline *at the same average
     cost*? `stop_fn(idx)` returns the stopping hops of the questions `idx`. Questions are
     resampled with replacement and the baseline is re-derived on every resample."""
+    if n_boot < 1:
+        raise ValueError("n_boot must be at least 1")
     rng = np.random.default_rng(seed)
     n = len(sufficient)
     diffs = []
