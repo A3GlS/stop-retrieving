@@ -203,9 +203,22 @@ On HotpotQA the **gradient-boosting policy** is clearly best: it combines eviden
 1. **Retriever.** BM25 (k1 = 1.5, b = 0.75) over title + text. Hop 1 searches with the question; each later hop searches with the question (x3) plus the best new passage of the previous hop and adds the 3 best passages not seen before. At most 4 hops.
 2. **Label.** The evidence is *sufficient* after hop t if all gold supporting passages are among the passages retrieved so far.
 3. **Features (20, gold-free).** score (6), stability (2), coverage (4), structure (3), question (4), hop (1). A unit test checks that changing the gold labels does not change any feature.
-4. **Policies.** Fixed hops; two single-signal heuristics; logistic regression; gradient boosting; oracle. A policy stops at the first hop whose score reaches a threshold tau.
-5. **Give-up rule.** A second classifier predicts whether a question will ever become sufficient; the policy also stops when that probability is below rho (0.1).
-6. **Evaluation.** 5-fold cross-validation split by question; policies are compared through the upper convex hull of their (cost, recall) points; paired bootstrap (1,000 resamples) against fixed depth at equal cost.
+4. **Policies.** Use the rules below to choose a stopping hop from the retrieval trajectory.
+5. **Evaluation.** Five-fold cross-validation splits by question. The evaluation compares the upper convex hull of each policy's (cost, recall) points and uses a paired bootstrap (1,000 resamples) against fixed depth at equal cost.
+
+| Policy | Signal and stopping rule | What the experiments show |
+|---|---|---|
+| Fixed hops | Stop at a predetermined hop for every question. | A baseline with no training. It had the highest mean recall over budgets 1–4 on MuSiQue. |
+| Coverage | Stop when the fraction of question terms found in the passages retrieved so far reaches tau. | Easy to inspect, but it trailed fixed hops at the displayed budgets in all three datasets. |
+| Top-score margin | Stop when the best new passage's BM25 score is sufficiently far above the candidate mean, in standard deviations. | It trailed fixed hops at the displayed budgets in all three datasets. |
+| Logistic regression | Stop when the estimated probability that the current evidence is sufficient reaches tau. | On HotpotQA it beat fixed depth at the displayed budgets of 2, 2.5 and 3 hops. |
+| Gradient boosting | Apply the same probability threshold using a boosted-tree classifier on the retrieval features. | It gave the highest mean recall on HotpotQA, tied with its give-up variant. |
+| Gradient boosting + give-up | Also stop when a second classifier's probability of ever finding sufficient evidence falls below rho (0.1 in the main results). | It improved mean recall slightly over fixed depth on 2WikiMultihopQA. Barren retrieval trajectories can stop earlier. |
+| Oracle | Stop at the first hop with all gold evidence. If no hop succeeds, stop at hop 1. | Uses gold labels to estimate a ceiling and is only available for evaluation. |
+
+Score-based policies continue to the last hop if no stopping threshold fires.
+See [the results tables](#fixed-hops-vs-heuristics-vs-learned-policies-vs-oracle)
+for the trade-off at each reported budget.
 
 ## Quick start
 
